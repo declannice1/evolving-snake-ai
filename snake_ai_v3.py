@@ -4,19 +4,6 @@ import random
 import math
 import json
 import os
-import time
-
-#Changed inputs from telling if danger in directions to distance to danger in directions, takes inputs down from 13 to 9
-
-# TO-DO
-#DONE   add lines between text
-#DONE   text for hidemode
-#       more stats
-#DONE   graph of progress per generation (maybe every 10?)
-#DONE   tweak values
-#DONE   add json file for top snake/top 20 that can be loaded or saved with button
-#DONE   make it so tail is given value of 3 so ai can collide with tail
-#DONE   add elitism
 
 
 MUTATION_RATE = 0.15 # plus or minus a flat range of values to bias and weight
@@ -93,12 +80,8 @@ class Snake():
         self.appleScore = 0 #this is the score from eating apples minus steps to eat apple
         self.distanceScore = 0 #change in distance from apple
         
-        #these are the weights passing from 12 input neurons to 6 hidden neurons, so it is a 2d array
-        #each row is 1 hidden neuron's 12 input weights
-
-        #13th input will be #steps until death, hopes to avoid looping
-
-        #in this version, i have combined collsion on movement and distance to wall from 8 to 4, so only 9 inputs
+        #these are the weights passing from 9 input neurons to 6 hidden neurons, so it is a 2d array
+        #each row is 1 hidden neuron's 9 input weights
 
         if copy:
             self.weights1 = w1
@@ -143,7 +126,7 @@ def loadTop():
     #kill all snakes, and set top to however many saved snakes we have
     savedSnakes = []
 
-    file_path = os.path.expanduser("~/Downloads/best_snake_v3.json")
+    file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "best_snake_v3.json")
 
     if os.path.exists(file_path):
         for snake in snakes:
@@ -164,24 +147,28 @@ def loadTop():
     save_load = True
 
 def saveTop():
+    #makes sure you don't accidentally overwrite with no top snakes
+    if not topSnakes:
+        return
+
     data = []
     for snake in topSnakes:
         best_snake_data = {"w1": snake.weights1, "b1": snake.bias1, "w2": snake.weights2, "b2": snake.bias2}
         data.append(best_snake_data)
 
-    file_path = os.path.expanduser("~/Downloads/best_snake_v3.json")
+    file_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "best_snake_v3.json")
 
     with open(file_path, "w") as f:
         json.dump(data, f, indent=2)
 
 def getinputs(snake):
-    #inputs are apple coords relative to head, snake velocities, danger all dirs, distance to wall all dirs
-    #this gives 12 inputs which will be returned as list
-    #we also want all of these to be between -1 and 1 so they will be normalized
+    #inputs are apple coords relative to head, snake velocities, distance to danger all dirs, steps until death
+    #this gives 9 inputs which will be returned as list
+    #we also want all of these to be between -1 and 1 so they will be normalized, besides apple cords
 
     apple_x = 3*(snake.apple_x - snake.x)/(numWidthSquares - 1)
     apple_y = 3*(snake.apple_y - snake.y)/(numHeightSquares - 1)
-    #normalized
+    #normalized to [-3, 3] to encourage snake to pursue apples
 
     #velos stored already
 
@@ -428,7 +415,6 @@ def move():
                 newDistFromApple = abs(snake.apple_x - snake.x) + abs(snake.apple_y - snake.y)
             #if apple eaten, sets distance to 0, otherwise there would be no current apple on board.
 
-            #snake score is also increased by 150 - steps to eat apple when eating apples
             snake.distanceScore += 2*(oldDistFromApple - newDistFromApple)
             snake.score = snake.appleScore + snake.distanceScore#update score
 
